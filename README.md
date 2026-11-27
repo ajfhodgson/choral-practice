@@ -13,44 +13,45 @@ under CC BY 4.0. `player.js` and `player.css` here are independent code, not cop
     index.html            the page (no need to edit)
     player.css            styling
     player.js             the player
-    audio/<piece>/        one folder per piece: its MP3s and a metadata.json
     vendor/soundtouch/    the speed-control library (leave alone)
 
-There is no list of pieces to maintain. A piece is opened by naming its folder in the address:
+Music lives in a separate, Pages-enabled repository, for example `ccs-pieces-1`.
+Open a piece by naming its repository and folder in the address:
 
-    http://localhost:8000/?piece=dixit      ->  uses audio/dixit/metadata.json
+    https://ajfhodgson.github.io/choral-practice/?ccs-pieces-1/dixit
 
-If `?piece=` is missing, or the folder or its metadata.json can't be found, the page shows a warning instead.
-(Names are case-sensitive on GitHub Pages.)
+This loads `https://ajfhodgson.github.io/ccs-pieces-1/dixit/metadata.json`.
+If the address is missing or invalid, or the metadata cannot be found, the page shows a warning instead.
+Repository and folder names are case-sensitive.
 
 ## Adding a piece
 
-1. Make a folder `audio/<piece>/` and put the MP3s in it.
-2. Add `audio/<piece>/metadata.json`:
+1. In the current content repository, make a folder for the piece and put the MP3s in it.
+2. Add `metadata.json` in that folder. Each `file` must be a filename in the same folder:
 
         {
-          "id": "dixit",
           "title": "Dixit Dominus I",
           "subtitle": "",
           "credits": [
             "Choralia"
           ],
           "stems": [
-            { "key": "tutti",   "file": "audio/dixit/dixit-all.mp3" },
-            { "key": "soprano", "file": "audio/dixit/dixit-sop1.mp3" },
-            { "key": "alto",    "file": "audio/dixit/dixit-alto.mp3" },
-            { "key": "tenor",   "file": "audio/dixit/dixit-tenor.mp3" },
-            { "key": "bass",    "file": "audio/dixit/dixit-bass.mp3" }
+            { "key": "tutti",   "file": "dixit-all.mp3" },
+            { "key": "soprano", "file": "dixit-sop1.mp3" },
+            { "key": "alto",    "file": "dixit-alto.mp3" },
+            { "key": "tenor",   "file": "dixit-tenor.mp3" },
+            { "key": "bass",    "file": "dixit-bass.mp3" }
           ]
         }
 
-3. Link singers to `…/index.html?piece=dixit`.
+3. Enable GitHub Pages for the content repository, then link singers to
+   `https://ajfhodgson.github.io/choral-practice/?ccs-pieces-1/dixit`.
 
 Notes on the file:
 
-- `file` paths are relative to `index.html` (so they start with `audio/<piece>/`).
+- `file` paths are resolved relative to that folder's `metadata.json`; use filenames, not paths.
 - The label shown for a track is its `key` with a capital letter.
-- `id` is not needed (the folder name is the piece's id) and is ignored. `subtitle` and `credits` may be empty.
+- `subtitle` and `credits` may be empty.
 - Everything else is fixed in the code, at the top of `player.js`: the top track starts at 30% and the others at
   70%, master gain is 1 and the pause before a loop repeats is 500 ms.
 
@@ -74,7 +75,7 @@ Browsers won't load the audio if you just double-click `index.html`; it must be 
     py -m http.server 8000           # Windows (or: python -m http.server 8000)
     python3 -m http.server 8000      # macOS / Linux
 
-then open `http://localhost:8000/?piece=dixit`. (VS Code's "Live Server" extension does the same job.)
+then open `http://localhost:8000/?ccs-pieces-1/dixit`. (VS Code's "Live Server" extension does the same job.)
 The page says so if you open it from disk.
 
 ## Preparing the MP3s (this matters)
@@ -86,38 +87,39 @@ The page says so if you open it from disk.
 - Export the parts at a similar loudness (peak around -3 dBFS is good), so the same slider setting means
   about the same volume for every part.
 - **If you replace an MP3 but keep the same file name**, browsers may keep playing the old copy.
-  Give it a new name, or add a version to the address in `metadata.json`, e.g. `"file": "audio/dixit/dixit-bass.mp3?v=2"`.
+  Give it a new name, or add a version to the `file` value in `metadata.json`, e.g. `"file": "dixit-bass.mp3?v=2"`.
 
 ## Hosting on GitHub Pages
 
-**Yes, the MP3s go in the same repository.** Pages only serves files that are in the repo, and the player
-fetches them with relative paths, so the whole folder just needs to be uploaded as it is.
+The player and the music are hosted in separate repositories. For example:
 
-    choir-rehearsal/               <- the GitHub repository
+    choral-practice/                 <- player repository
     ├── index.html
-    ├── player.css
     ├── player.js
-    ├── .nojekyll                  <- empty file; stops GitHub post-processing the site
-    ├── README.md
-    ├── audio/
-    │   ├── dixit/
-    │   │   ├── metadata.json
-    │   │   ├── dixit-all.mp3
-    │   │   └── …
-    │   └── another-piece/
-    │       └── …
     └── vendor/soundtouch/
 
-### Set-up (about ten minutes, no command line needed)
+    ccs-pieces-1/                    <- content repository
+    ├── dixit/
+    │   ├── metadata.json
+    │   ├── dixit-all.mp3
+    │   └── …
+    └── stay-with-me/
+        ├── metadata.json
+        └── …
 
-1. On github.com choose **New repository**, e.g. `choir-rehearsal`, and make it **Public**
-   (free accounts can only use Pages from public repositories).
-2. **Add file → Upload files**, drag in the *contents* of this folder (keeping the sub-folders), and **Commit**.
-   The web uploader takes files up to 25 MB each, 100 at a time; larger batches are easier with
-   GitHub Desktop or git. Make sure `.nojekyll` came along (some file managers hide dot-files).
-3. **Settings → Pages → Build and deployment → Source: Deploy from a branch**, branch `main`, folder `/ (root)`, Save.
-   After a minute or two the player is at `https://YOUR-USERNAME.github.io/choir-rehearsal/?piece=dixit`.
-4. To add a piece later, upload a new `audio/<piece>/` folder (MP3s and metadata.json). It needs no other edits.
+Enable Pages for both repositories from the root of their default branch. The player fetches
+metadata and MP3s from `https://ajfhodgson.github.io/<repo>/<folder>/`. Each new term, create and enable Pages for a new
+content repository, then share links using its repository and piece folder names. When the term
+ends, deleting that repository removes its Pages content.
+
+### Set-up
+
+1. Enable GitHub Pages for the `choral-practice` player repository.
+2. Create a public content repository, such as `ccs-pieces-1`, and add a folder for each piece.
+   Each folder contains its `metadata.json` and MP3s.
+3. Enable Pages for the content repository from its default branch and the root folder.
+4. Share a player link such as `https://ajfhodgson.github.io/choral-practice/?ccs-pieces-1/dixit`.
+   To publish a new term's music, create a new content repository and enable Pages for it.
 
 ### Things to know
 
@@ -126,7 +128,7 @@ fetches them with relative paths, so the whole folder just needs to be uploaded 
 - **Size.** A published site should stay under 1 GB, with a soft limit of 100 GB bandwidth a month. Five mono
   stems of a four-minute piece at 64–96 kbps come to roughly 10–15 MB, so there is plenty of room.
 - **Git keeps every version you ever commit**, so re-uploading changed MP3s many times bloats the
-  repository history. Get the stems right, then upload.
+  content repository history. Get the stems right, then upload.
 - **Don't use Git LFS** for the MP3s: Pages does not serve LFS files.
 - **It is public.** Anyone with the link can play and download the MP3s, and a Pages site can't be password-protected.
   That is fine for your own recordings or public-domain music; for recordings of in-copyright arrangements,

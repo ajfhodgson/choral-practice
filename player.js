@@ -12,7 +12,7 @@
  * This file is an independent implementation, not a copy of that player's source.
  */
 
-const AUDIO_DIR = 'audio';           // a piece lives in audio/<piece>/metadata.json and is opened with ?piece=<piece>
+const CONTENT_ORIGIN = 'https://ajfhodgson.github.io';
 const MASTER_GAIN = 1;
 const LOOP_PAUSE_MS = 500;
 const DEFAULT_PERCENT_FIRST = 30;    // the top ("Tutti") track starts quieter
@@ -478,9 +478,8 @@ document.addEventListener('keyup', e => { if (e.code === 'Space' && shortcutTarg
 
 const capitalise = k => k.charAt(0).toUpperCase() + k.slice(1);
 
-// metadata.json holds only: title, subtitle, credits, stems[{key, file}] (and an id, which is not needed).
-// Everything else is derived here: label = capitalised key; starting volume = 30% for the top track, 70% for the rest.
-function normalise(meta, folder) {
+// The player derives labels and starting volumes from stems; its piece identity is repository/folder.
+function normalise(meta, pieceId, metadataUrl) {
   if (!meta || typeof meta !== 'object' || !Array.isArray(meta.stems) || !meta.stems.length) {
     throw new Error('"stems" must be a list with at least one track');
   }
@@ -491,11 +490,19 @@ function normalise(meta, folder) {
     }
     if (seen.has(s.key)) throw new Error(`the key “${s.key}” is used twice`);
     seen.add(s.key);
-    return { key: s.key, file: s.file, label: capitalise(s.key), default_percent: i === 0 ? DEFAULT_PERCENT_FIRST : DEFAULT_PERCENT_OTHER };
+    const fileUrl = new URL(s.file, metadataUrl);
+    const folderUrl = new URL('.', metadataUrl);
+    const fileName = fileUrl.pathname.startsWith(folderUrl.pathname)
+      ? fileUrl.pathname.slice(folderUrl.pathname.length)
+      : '';
+    if (fileUrl.origin !== folderUrl.origin || !fileName || fileName.includes('/')) {
+      throw new Error(`track ${i + 1} file must refer to a file in the same folder`);
+    }
+    return { key: s.key, file: fileUrl.href, label: capitalise(s.key), default_percent: i === 0 ? DEFAULT_PERCENT_FIRST : DEFAULT_PERCENT_OTHER };
   });
   return {
-    id: folder,
-    title: String(meta.title || folder),
+    id: pieceId,
+    title: String(meta.title || pieceId.split('/').pop()),
     subtitle: String(meta.subtitle || ''),
     credits: Array.isArray(meta.credits) ? meta.credits.map(String) : [],
     stems,
@@ -515,20 +522,27 @@ async function init() {
     showWarning('Please open this page through a web server',
       'Browsers block this player when index.html is opened directly from your disk (file://). ' +
       'Start a local server in this folder, e.g. run “py -m http.server 8000” (Windows) or “python3 -m http.server 8000”, ' +
-      'then open http://localhost:8000/?piece=NAME , or use the copy published on GitHub Pages.');
+      'then open the player using ?REPOSITORY/FOLDER, or use the copy published on GitHub Pages.');
     return;
   }
-  const folder = new URLSearchParams(location.search).get('piece');
-  if (!folder) {
+  let parts;
+  try {
+    parts = location.search.slice(1).split('/').map(decodeURIComponent);
+  } catch {
+    parts = [];
+  }
+  if (parts.length !== 2 || !parts[0] || !parts[1]) {
     showWarning('No piece chosen',
-      `Add ?piece=NAME to the address, where NAME is the name of a folder inside “${AUDIO_DIR}/”, for example …/index.html?piece=dixit`);
+      'Add ?REPOSITORY/FOLDER to the address, for example …/choral-practice/?ccs-pieces-1/dixit.');
     return;
   }
-  if (!/^[\w.-]+$/.test(folder) || folder.startsWith('.')) {
-    showWarning('Piece not found', `“${folder}” is not a valid piece name (use only letters, digits, “-”, “_” and “.”).`);
+  const [repo, folder] = parts;
+  if (![repo, folder].every(part => /^[\w.-]+$/.test(part) && !part.startsWith('.'))) {
+    showWarning('Piece not found', 'Repository and folder names may contain only letters, digits, "-", "_" and ".", and may not start with ".".');
     return;
   }
-  const url = `${AUDIO_DIR}/${folder}/metadata.json`;
+  const pieceId = `${repo}/${folder}`;
+  const url = new URL(`${repo}/${folder}/metadata.json`, `${CONTENT_ORIGIN}/`).href;
   let meta;
   try {
     const r = await fetch(url, { cache: 'no-store' });
@@ -545,7 +559,7 @@ async function init() {
     return;
   }
   let p;
-  try { p = normalise(meta, folder); }
+  try { p = normalise(meta, pieceId, url); }
   catch (e) { showWarning('Could not read the piece', `There is a problem with ${url}: ${e.message}`); return; }
   el.warning.hidden = true;
   el.app.hidden = false;
