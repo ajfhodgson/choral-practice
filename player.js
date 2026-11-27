@@ -153,12 +153,18 @@ function renderTimeline(t) {
 }
 function renderLoopUI() {
   const active = loopA !== null || loopB !== null || el.loopOn.checked;
-  if (!active || !duration) { el.loopBand.style.display = 'none'; el.loopInfo.textContent = '–'; return; }
+  if (!active || !duration) {
+    el.loopBand.style.display = 'none';
+    el.loopInfo.textContent = '';
+    el.loopInfo.hidden = true;
+    return;
+  }
   const { a, b } = loopBounds();
   el.loopBand.style.display = 'block';
   el.loopBand.style.left = `${100 * a / duration}%`;
   el.loopBand.style.width = `${100 * Math.max(0, b - a) / duration}%`;
   el.loopInfo.textContent = `${loopA === null ? 'start' : fmt(a)} – ${loopB === null ? 'end' : fmt(b)}`;
+  el.loopInfo.hidden = false;
 }
 
 /* ---------- audio graph ---------- */
