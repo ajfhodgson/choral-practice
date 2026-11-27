@@ -138,3 +138,4 @@ fetches them with relative paths, so the whole folder just needs to be uploaded 
   there). It is loaded only the first time the speed is changed. Nothing is fetched from any third-party site.
 - Keys: Space = play/pause, ← / → = 5 seconds back / forward.
 - Slowing below about 60% sounds increasingly "wobbly": that is inherent in time-stretching.
+
