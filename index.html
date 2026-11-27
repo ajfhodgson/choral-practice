@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choir rehearsal player</title>
+<link rel="stylesheet" href="player.css">
+</head>
+<body>
+<main>
+  <h1 id="title">Choral Practice MP3 Player</h1>
+  <p class="subtitle" id="subtitle" hidden></p>
+  <div id="warning" class="warning" role="alert" hidden></div>
+
+  <div id="app" hidden>
+    <section class="panel player" aria-label="Player">
+      <div class="transport">
+        <button id="play" class="primary" type="button" disabled>▶ Play</button>
+        <div class="timeline" id="timeline">
+          <div class="track" id="track"><div class="loopBand" id="loopBand"></div></div>
+          <input id="seek" type="range" min="0" max="1" step="any" value="0" aria-label="Position">
+        </div>
+        <div class="time"><span id="current">0:00</span> / <span id="total">0:00</span></div>
+      </div>
+
+      <div class="controls">
+        <div class="ctl" role="group" aria-label="Skip">
+          <button id="toStart" class="small" type="button" title="Back to the start">⏮ Start</button>
+          <button id="back" class="small" type="button" title="Back 5 seconds (←)">−5 s</button>
+          <button id="fwd" class="small" type="button" title="Forward 5 seconds (→)">+5 s</button>
+        </div>
+
+        <div class="ctl speed" role="group" aria-label="Speed">
+          <label class="ctlLabel" for="speed">Speed</label>
+          <input id="speed" type="range" min="0.5" max="1.2" step="0.05" value="1" aria-label="Playback speed">
+          <output id="speedOut">100%</output>
+          <button id="speedReset" class="small icon" type="button" title="Back to 100%" aria-label="Reset speed to 100%">↺</button>
+        </div>
+
+        <div class="ctl loop" role="group" aria-label="Loop">
+          <span class="ctlLabel">Loop</span>
+          <button id="setA" class="small" type="button" title="Loop starts at the current position">From here</button>
+          <button id="setB" class="small" type="button" title="Loop ends at the current position">To here</button>
+          <label class="loopToggle"><input id="loopOn" type="checkbox"> On</label>
+          <button id="loopClear" class="small icon" type="button" title="Clear the loop" aria-label="Clear the loop">✕</button>
+          <span class="loopInfo" id="loopInfo" aria-live="polite">–</span>
+        </div>
+      </div>
+
+      <div class="status" id="status" role="status" aria-live="polite">Loading…</div>
+    </section>
+
+    <section class="panel" aria-label="Mixer">
+      <div class="mixerHead">
+        <strong>Mixer</strong>
+        <span class="note">Tick what you want to hear</span>
+        <button id="resetMix" class="small" type="button">Reset</button>
+      </div>
+      <div class="mixer" id="mixer"></div>
+      <p class="note">The top track can be on or off by itself. Of the other tracks only one plays at a time, so ticking another one switches the previous one off.</p>
+    </section>
+
+    <p class="note keys">Keyboard: Space = play/pause · ←/→ = 5 seconds back/forward.</p>
+
+    <section class="credits">
+      <details>
+        <summary>Credits</summary>
+        <ul id="creditsList"></ul>
+        <p>The layout and approach of this player was inspired by the rehearsal player by
+          <a href="https://polypolis.com/">Andrew Pierce</a>, whose published design notes are shared under
+          <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Pitch-preserving speed control uses
+          <a href="https://github.com/cutterbl/SoundTouchJS">SoundTouchJS</a> (MPL 2.0, bundled in <code>vendor/soundtouch</code>).</p>
+      </details>
+    </section>
+  </div>
+</main>
+<script src="player.js" defer></script>
+</body>
+</html>
