@@ -30,7 +30,7 @@ const el = {
   current: $('current'), total: $('total'), status: $('status'),
   mixer: $('mixer'), resetMix: $('resetMix'), app: $('app'), warning: $('warning'),
   speed: $('speed'), speedOut: $('speedOut'), speedReset: $('speedReset'),
-  setA: $('setA'), setB: $('setB'), loopOn: $('loopOn'), loopClear: $('loopClear'), loopInfo: $('loopInfo'),
+  setA: $('setA'), setB: $('setB'), loopClear: $('loopClear'), loopInfo: $('loopInfo'),
   title: $('title'), subtitle: $('subtitle'), credits: $('creditsList'),
   toStart: $('toStart'), back: $('back'), fwd: $('fwd'),
 };
@@ -144,7 +144,7 @@ function resetMixer() {
 /* ---------- timeline & loop display ---------- */
 
 function loopBounds() { return { a: loopA ?? 0, b: loopB ?? duration }; }
-function loopValid() { const { a, b } = loopBounds(); return b - a >= MIN_LOOP_SECONDS; }
+function loopActive() { return loopA !== null || loopB !== null; }
 function renderTimeline(t) {
   const x = clamp(t, 0, duration);
   el.seek.value = x;
@@ -152,8 +152,7 @@ function renderTimeline(t) {
   el.track.style.setProperty('--pct', `${duration ? 100 * x / duration : 0}%`);
 }
 function renderLoopUI() {
-  const active = loopA !== null || loopB !== null || el.loopOn.checked;
-  if (!active || !duration) {
+  if (!loopActive() || !duration) {
     el.loopBand.style.display = 'none';
     el.loopInfo.textContent = '';
     el.loopInfo.hidden = true;
@@ -236,8 +235,8 @@ function cancelBoundary() {
 function scheduleBoundary() {
   cancelBoundary();
   if (state !== 'playing' || !ctx) return;
-  const boundary = el.loopOn.checked ? loopBounds().b : duration;
-  if (boundary <= scorePosition() + .01) { el.loopOn.checked ? beginLoopPause() : finishPiece(); return; }
+  const boundary = loopActive() ? loopBounds().b : duration;
+  if (boundary <= scorePosition() + .01) { loopActive() ? beginLoopPause() : finishPiece(); return; }
   const node = ctx.createBufferSource();
   node.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
   const quiet = ctx.createGain(); quiet.gain.value = 0;
@@ -246,7 +245,7 @@ function scheduleBoundary() {
   node.onended = () => {
     if (boundaryNode !== node || state !== 'playing') return;
     const t = scorePosition();
-    if (el.loopOn.checked) { t >= loopBounds().b - .1 ? beginLoopPause() : scheduleBoundary(); }
+    if (loopActive()) { t >= loopBounds().b - .1 ? beginLoopPause() : scheduleBoundary(); }
     else if (t >= duration - .1) finishPiece();
     else scheduleBoundary();
   };
@@ -317,7 +316,7 @@ function beginLoopPause() {
   renderTimeline(position);
   loopTimer = setTimeout(() => {
     loopTimer = null;
-    if (el.loopOn.checked) startAt(a); else setState('paused', 'Paused.');
+    if (loopActive()) startAt(loopBounds().a); else setState('paused', 'Paused.');
   }, LOOP_PAUSE_MS);
 }
 function finishPiece() {
@@ -331,7 +330,7 @@ function tick() {
     if (state !== 'playing') return;
     const t = scorePosition();
     renderTimeline(t);
-    if (el.loopOn.checked && t >= loopBounds().b - .01) { beginLoopPause(); return; }
+    if (loopActive() && t >= loopBounds().b - .01) { beginLoopPause(); return; }
     if (t >= duration - .01) { finishPiece(); return; }
     raf = requestAnimationFrame(frame);
   };
@@ -354,6 +353,13 @@ async function setTempo(requested) {
 
 function afterLoopChange() {
   renderLoopUI();
+  if (loopActive()) {
+    const { a, b } = loopBounds(), t = scorePosition();
+    if (t < a || t >= b) {
+      if (state === 'loopwait') { position = a; renderTimeline(position); }
+      else { seekTo(a, state === 'playing'); return; }
+    }
+  }
   if (state === 'playing') scheduleBoundary();
 }
 function setLoopPoint(which) {
@@ -378,7 +384,7 @@ async function loadPiece(p) {
   clearTimeout(loopTimer); loopTimer = null; cancelAnimationFrame(raf);
   stopSources(); resetGraph();
   buffers = {}; piece = p; duration = 0; position = 0; tempo = 1;
-  loopA = loopB = null; el.loopOn.checked = false;
+  loopA = loopB = null;
   el.speed.value = 1; el.speedOut.textContent = '100%';
   el.play.disabled = true; el.seek.disabled = true;
   setState('loading', 'Loading…');
@@ -436,20 +442,13 @@ el.speedReset.addEventListener('click', () => setTempo(1));
 
 el.setA.addEventListener('click', () => setLoopPoint('a'));
 el.setB.addEventListener('click', () => setLoopPoint('b'));
-el.loopClear.addEventListener('click', () => { loopA = loopB = null; el.loopOn.checked = false; afterLoopChange(); });
-el.loopOn.addEventListener('click', e => { if (e.detail > 0) el.loopOn.blur(); });
-el.loopOn.addEventListener('change', () => {
-  if (el.loopOn.checked && !loopValid()) {
-    el.loopOn.checked = false;
-    setStatus('The loop needs to be at least a second long.', true);
-    return;
+el.loopClear.addEventListener('click', () => {
+  loopA = loopB = null;
+  if (state === 'loopwait') {
+    clearTimeout(loopTimer); loopTimer = null;
+    setState('paused', 'Paused.');
   }
-  renderLoopUI();
-  if (el.loopOn.checked) {
-    const { a, b } = loopBounds(), t = scorePosition();
-    if (t < a || t >= b) { seekTo(a, state === 'playing'); return; }
-  }
-  if (state === 'playing') scheduleBoundary();
+  afterLoopChange();
 });
 
 // Timeline: pause on the first drag movement, seek on release, resume if it was playing.

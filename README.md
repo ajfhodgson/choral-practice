@@ -1,7 +1,8 @@
 # Choir rehearsal player
 
 A small web page for learning a choral piece: one MP3 per track, a tick box and volume slider for each,
-a pitch-preserving speed control, and a start/end loop.
+a pitch-preserving speed control, and an A-B loop. Setting either loop point enables looping; **Clear**
+removes both points and disables it. An unset start or end means the beginning or end of the piece.
 
 The approach is modelled on Andrew Pierce's Handel *Dixit Dominus* rehearsal player
 (https://polypolis.com/music/dixit-dominus/), using the architecture notes he publishes
