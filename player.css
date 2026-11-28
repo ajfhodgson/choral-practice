@@ -28,8 +28,8 @@ input[type=range]{accent-color:var(--accent)}
 .ctlLabel{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .speed input[type=range]{width:100px}
 .speed output{min-width:3.2ch;text-align:right;font-variant-numeric:tabular-nums;font-size:.9rem}
-.loop{flex:1 1 280px;flex-wrap:wrap;align-content:center;row-gap:2px}
-.loopInfo{flex:1 0 100%;min-width:0;text-align:right;font-variant-numeric:tabular-nums;font-size:.9rem;color:var(--muted)}
+.loop{flex:1 1 280px;flex-wrap:nowrap}
+.loopInfo{flex:0 1 auto;min-width:0;margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:.9rem;color:var(--muted)}
 .status{min-height:1.4em;margin-top:10px;color:var(--muted);font-size:.92rem}
 .status.bad{color:var(--danger)}
 
@@ -74,4 +74,6 @@ input[type=range]{accent-color:var(--accent)}
   .channel input[type=range]{grid-column:1/3}
   .channel output{grid-column:3}
   .speed input[type=range]{width:min(32vw,120px)}
+  .loop{flex-wrap:wrap;justify-content:center}
+  .loopInfo{flex:1 0 100%;margin-left:0;text-align:center}
 }
